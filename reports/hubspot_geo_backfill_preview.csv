@@ -1,0 +1,90 @@
+company_id,name,latitude,longitude,city_si_vide,geo_precision
+433116134607,Smash Tennis Marseille,43.282,5.405,Marseille,commune
+433116134608,Le Five Sport Strasbourg,48.579831,7.761454,Strasbourg,commune
+433116134609,Urban Padel Montpellier,43.610476,3.87048,Montpellier,commune
+433116134612,Le Five Sport Lille,50.630951,3.045391,Lille,commune
+433122825408,City Tennis Lyon,45.758,4.835,Lyon,commune
+433123536119,Set Sport Strasbourg,48.579831,7.761454,Strasbourg,commune
+433123537110,Urban Padel Bordeaux,44.851895,-0.587877,Bordeaux,commune
+433124986074,Smash Padel Lyon,45.758,4.835,Lyon,commune
+433124986086,Smash Sport Grenoble,45.182828,5.724301,Grenoble,commune
+433129609414,Le Five Sport Marseille,43.282,5.405,Marseille,commune
+433129609415,Club Tennis Toulouse,43.604082,1.433805,Toulouse,commune
+433135078642,Smash Padel Rennes,48.110899,-1.68365,Rennes,commune
+433135078643,Smash Tennis Lyon,45.758,4.835,Lyon,commune
+433136885973,Le Five Padel Bordeaux,44.851895,-0.587877,Bordeaux,commune
+433136885974,Club Sport Bordeaux,44.851895,-0.587877,Bordeaux,commune
+433136885975,Club Sport Paris,48.859,2.347,Paris,commune
+433138687167,Complexe Padel Paris,48.859,2.347,Paris,commune
+433138687168,Le Five Arena Nice,43.71273,7.255313,Nice,commune
+433140431044,Complexe Sport Nice,43.71273,7.255313,Nice,commune
+433142273225,Complexe Arena Rennes,48.110899,-1.68365,Rennes,commune
+433142273226,Set Tennis Bordeaux,44.851895,-0.587877,Bordeaux,commune
+433142273227,Complexe Arena Montpellier,43.610476,3.87048,Montpellier,commune
+433142273228,Smash Arena Marseille,43.282,5.405,Marseille,commune
+433145869516,City Padel Rennes,48.110899,-1.68365,Rennes,commune
+433147816149,Le Five Sport Nice,43.71273,7.255313,Nice,commune
+433147816150,Smash Padel Grenoble,45.182828,5.724301,Grenoble,commune
+433147816152,Set Sport Nice,43.71273,7.255313,Nice,commune
+433151289566,City Sport Montpellier,43.610476,3.87048,Montpellier,commune
+433153121488,City Padel Nice,43.71273,7.255313,Nice,commune
+433153121490,Le Five Tennis Strasbourg,48.579831,7.761454,Strasbourg,commune
+433156784366,City Padel Lyon,45.758,4.835,Lyon,commune
+433158474974,Urban Sport Montpellier,43.610476,3.87048,Montpellier,commune
+433160285433,Urban Arena Nice,43.71273,7.255313,Nice,commune
+433162265796,Set Arena Lille,50.630951,3.045391,Lille,commune
+433162265797,Le Five Tennis Nice,43.71273,7.255313,Nice,commune
+433162265798,Smash Sport Paris,48.859,2.347,Paris,commune
+433162265799,Complexe Sport Montpellier,43.610476,3.87048,Montpellier,commune
+433165301947,Complexe Sport Grenoble,45.182828,5.724301,Grenoble,commune
+433165301973,Urban Arena Rennes,48.110899,-1.68365,Rennes,commune
+433165301985,Urban Padel Marseille,43.282,5.405,Marseille,commune
+433166023876,City Padel Bordeaux,44.851895,-0.587877,Bordeaux,commune
+433166023900,City Tennis Nice,43.71273,7.255313,Nice,commune
+433166023916,Complexe Arena Lille,50.630951,3.045391,Lille,commune
+433167451381,Smash Arena Rennes,48.110899,-1.68365,Rennes,commune
+433174825166,Smash Sport Marseille,43.282,5.405,Marseille,commune
+433174825167,Complexe Tennis Nantes,47.239367,-1.555335,Nantes,commune
+433178304699,Complexe Padel Bordeaux,44.851895,-0.587877,Bordeaux,commune
+433178304700,Urban Sport Lyon,45.758,4.835,Lyon,commune
+433178304701,Set Padel Lyon,45.758,4.835,Lyon,commune
+433180020962,Urban Arena Paris,48.859,2.347,Paris,commune
+433181885669,City Tennis Toulouse,43.604082,1.433805,Toulouse,commune
+433181885670,Urban Arena Grenoble,45.182828,5.724301,Grenoble,commune
+433185292510,Padel Horizon Paris,48.859,2.347,,commune
+433187236044,Club Sport Marseille,43.282,5.405,Marseille,commune
+433189070061,Club Padel Marseille,43.282,5.405,Marseille,commune
+433191052512,Urban Tennis Nice,43.71273,7.255313,Nice,commune
+433191052513,Smash Sport Nice,43.71273,7.255313,Nice,commune
+433194579159,Smash Arena Grenoble,45.182828,5.724301,Grenoble,commune
+433196289212,Set Arena Toulouse,43.604082,1.433805,Toulouse,commune
+433196289213,Club Arena Lyon,45.758,4.835,Lyon,commune
+433196289214,Urban Arena Marseille,43.282,5.405,Marseille,commune
+433198102759,Club Arena Toulouse,43.604082,1.433805,Toulouse,commune
+433201803496,Le Five Padel Strasbourg,48.579831,7.761454,Strasbourg,commune
+433201803497,Set Tennis Lille,50.630951,3.045391,Lille,commune
+433203485912,Complexe Tennis Toulouse,43.604082,1.433805,Toulouse,commune
+433205349621,Club Tennis Bordeaux,44.851895,-0.587877,Bordeaux,commune
+433205349622,Smash Tennis Montpellier,43.610476,3.87048,Montpellier,commune
+433205349623,Complexe Arena Marseille,43.282,5.405,Marseille,commune
+433208943863,City Tennis Grenoble,45.182828,5.724301,Grenoble,commune
+433208943864,City Padel Nantes,47.239367,-1.555335,Nantes,commune
+433210592482,City Sport Bordeaux,44.851895,-0.587877,Bordeaux,commune
+433212521692,Smash Sport Lille,50.630951,3.045391,Lille,commune
+433218578625,Tennis Club de Lille,50.630951,3.045391,,commune
+433218769128,Urban Arena Montpellier,43.610476,3.87048,Montpellier,commune
+433220696257,Complexe Arena Nantes,47.239367,-1.555335,Nantes,commune
+433220696258,Smash Tennis Bordeaux,44.851895,-0.587877,Bordeaux,commune
+433222392036,Smash Tennis Lille,50.630951,3.045391,Lille,commune
+433225790685,Badminton Arena Lyon,45.758,4.835,,commune
+433225968851,City Padel Grenoble,45.182828,5.724301,Grenoble,commune
+433225968853,City Arena Nantes,47.239367,-1.555335,Nantes,commune
+433228612802,Smash Padel Strasbourg,48.579831,7.761454,Strasbourg,commune
+433232092375,Set Arena Rennes,48.110899,-1.68365,Rennes,commune
+433233904879,Club Padel Lille,50.630951,3.045391,Lille,commune
+433233904881,Set Padel Strasbourg,48.579831,7.761454,Strasbourg,commune
+433235684555,City Sport Grenoble,45.182828,5.724301,Grenoble,commune
+433265051873,Set Padel Lille,50.630951,3.045391,Lille,commune
+433265051874,Le Five Padel Grenoble,45.182828,5.724301,Grenoble,commune
+433283117279,Le Five Padel Paris,48.859,2.347,Paris,commune
+433301630151,Club Sport Nantes,47.239367,-1.555335,Nantes,commune

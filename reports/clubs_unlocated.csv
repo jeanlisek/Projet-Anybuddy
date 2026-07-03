@@ -1,0 +1,87 @@
+company_id,name,sport_category,reason
+433116134607,Smash Tennis Marseille,Beach volley,conflit de sport
+433116134608,Le Five Sport Strasbourg,Beach volley,conflit de sport
+433116134609,Urban Padel Montpellier,Basket,ratio 74.4186046511628 < 75
+433116134612,Le Five Sport Lille,Basket,conflit de sport
+433122825408,City Tennis Lyon,Badminton,conflit de sport
+433123536119,Set Sport Strasbourg,Squash,conflit de sport
+433123537110,Urban Padel Bordeaux,Basket,ratio 70.27027027027027 < 75
+433124986074,Smash Padel Lyon,Foot 5,ratio 64.28571428571428 < 75
+433124986086,Smash Sport Grenoble,Squash,conflit de sport
+433129609414,Le Five Sport Marseille,Basket,conflit de sport
+433129609415,Club Tennis Toulouse,Squash,conflit de sport
+433135078642,Smash Padel Rennes,Beach volley,conflit de sport
+433135078643,Smash Tennis Lyon,Padel,conflit de sport
+433136885973,Le Five Padel Bordeaux,Tennis,ratio 66.66666666666666 < 75
+433136885974,Club Sport Bordeaux,Basket,ratio 68.0 < 75
+433136885975,Club Sport Paris,Beach volley,conflit de sport
+433138687167,Complexe Padel Paris,Badminton,conflit de sport
+433138687168,Le Five Arena Nice,Beach volley,conflit de sport
+433140431044,Complexe Sport Nice,Squash,conflit de sport
+433142273225,Complexe Arena Rennes,Padel,conflit de sport
+433142273226,Set Tennis Bordeaux,Beach volley,conflit de sport
+433142273227,Complexe Arena Montpellier,Tennis,ratio 69.56521739130434 < 75
+433142273228,Smash Arena Marseille,Basket,conflit de sport
+433145869516,City Padel Rennes,Foot 5,ratio 45.283018867924525 < 75
+433147816149,Le Five Sport Nice,Tennis,conflit de sport
+433147816150,Smash Padel Grenoble,Foot 5,ratio 60.0 < 75
+433147816152,Set Sport Nice,Beach volley,conflit de sport
+433151289566,City Sport Montpellier,Squash,conflit de sport
+433153121488,City Padel Nice,Tennis,ratio 46.15384615384615 < 75
+433153121490,Le Five Tennis Strasbourg,Padel,conflit de sport
+433156784366,City Padel Lyon,Beach volley,ratio 59.25925925925926 < 75
+433158474974,Urban Sport Montpellier,Beach volley,conflit de sport
+433160285433,Urban Arena Nice,Basket,ratio 70.58823529411765 < 75
+433162265796,Set Arena Lille,Foot 5,conflit de sport
+433162265797,Le Five Tennis Nice,Badminton,conflit de sport
+433162265798,Smash Sport Paris,Basket,conflit de sport
+433162265799,Complexe Sport Montpellier,Squash,conflit de sport
+433165301947,Complexe Sport Grenoble,Basket,conflit de sport
+433165301973,Urban Arena Rennes,Tennis,ratio 66.66666666666666 < 75
+433165301985,Urban Padel Marseille,Badminton,conflit de sport
+433166023876,City Padel Bordeaux,Padel,conflit de sport
+433166023900,City Tennis Nice,Beach volley,conflit de sport
+433166023916,Complexe Arena Lille,Tennis,conflit de sport
+433167451381,Smash Arena Rennes,Padel,conflit de sport
+433174825166,Smash Sport Marseille,Tennis,conflit de sport
+433174825167,Complexe Tennis Nantes,Badminton,aucun candidat RES
+433178304699,Complexe Padel Bordeaux,Squash,conflit de sport
+433178304700,Urban Sport Lyon,Beach volley,conflit de sport
+433178304701,Set Padel Lyon,Tennis,ratio 66.66666666666666 < 75
+433180020962,Urban Arena Paris,Foot 5,conflit de sport
+433181885669,City Tennis Toulouse,Squash,conflit de sport
+433181885670,Urban Arena Grenoble,Badminton,conflit de sport
+433187236044,Club Sport Marseille,Basket,conflit de sport
+433189070061,Club Padel Marseille,Beach volley,conflit de sport
+433191052512,Urban Tennis Nice,Tennis,ratio 68.29268292682927 < 75
+433191052513,Smash Sport Nice,Basket,conflit de sport
+433194579159,Smash Arena Grenoble,Squash,conflit de sport
+433196289212,Set Arena Toulouse,Tennis,conflit de sport
+433196289213,Club Arena Lyon,Basket,conflit de sport
+433196289214,Urban Arena Marseille,Foot 5,ratio 66.66666666666666 < 75
+433198102759,Club Arena Toulouse,Badminton,ratio 66.66666666666666 < 75
+433201803496,Le Five Padel Strasbourg,Badminton,conflit de sport
+433201803497,Set Tennis Lille,Beach volley,ratio 61.111111111111114 < 75
+433203485912,Complexe Tennis Toulouse,Squash,conflit de sport
+433205349621,Club Tennis Bordeaux,Tennis,ratio 69.76744186046511 < 75
+433205349622,Smash Tennis Montpellier,Squash,ratio 72.34042553191489 < 75
+433205349623,Complexe Arena Marseille,Padel,conflit de sport
+433208943863,City Tennis Grenoble,Badminton,conflit de sport
+433208943864,City Padel Nantes,Padel,aucun candidat RES
+433210592482,City Sport Bordeaux,Squash,conflit de sport
+433212521692,Smash Sport Lille,Foot 5,conflit de sport
+433218769128,Urban Arena Montpellier,Padel,conflit de sport
+433220696257,Complexe Arena Nantes,Badminton,conflit de sport
+433220696258,Smash Tennis Bordeaux,Badminton,conflit de sport
+433222392036,Smash Tennis Lille,Foot 5,conflit de sport
+433225968851,City Padel Grenoble,Tennis,ratio 52.0 < 75
+433225968853,City Arena Nantes,Squash,conflit de sport
+433228612802,Smash Padel Strasbourg,Squash,conflit de sport
+433232092375,Set Arena Rennes,Squash,conflit de sport
+433233904879,Club Padel Lille,Tennis,conflit de sport
+433233904881,Set Padel Strasbourg,Foot 5,ratio 68.08510638297872 < 75
+433235684555,City Sport Grenoble,Squash,conflit de sport
+433265051873,Set Padel Lille,Squash,conflit de sport
+433265051874,Le Five Padel Grenoble,Tennis,conflit de sport
+433283117279,Le Five Padel Paris,Padel,conflit de sport
+433301630151,Club Sport Nantes,Basket,aucun candidat RES

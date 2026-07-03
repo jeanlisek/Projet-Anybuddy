@@ -1,0 +1,7 @@
+Nom du club;Responsable;E-mail;Téléphone;Sport;Nombre de terrains;Ville;Logiciel de résa;Site web
+TEST Padel Club Alpha;Camille Martin;Camille.Martin@TEST-ALPHA.example;06 12 34 56 78;padel;6;Nantes;aucun;
+TEST Tennis Beta;;contact@test-beta.example;01 23 45 67 89;tennis;4;Lyon;Ten'Up;https://test-beta.example
+TEST Badminton Gamma;Léa Dubois;;;badminton;;Bordeaux;;
+TEST Foot Delta;;;;foot;5;;;
+TEST Squash Epsilon;Marc Petit;marc@test-epsilon.example;07 88 99 00 11;squash;3;Toulouse;autre;
+;Jean;;;;;;;

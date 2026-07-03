@@ -1,0 +1,541 @@
+{
+  "name": "Anybuddy · RevOps — Normaliser & Enrichir un fichier de leads",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 🧹 Anybuddy — Normaliser & Enrichir un fichier de leads\n### Pattern : Data Onboarding (porte d'entrée qualité du CRM)\n\nUn contact te donne un fichier **dans n'importe quel format** ?\nDépose-le → il ressort **au format exact de ton CRM**, **enrichi**, **dédupliquable**, **prêt à importer**.\n\n**Mapping** (synonymes d'en-têtes) → **Nettoyage** (email sans accent, tél +33, domaine) → **Score de complétude** → **Routage** → **Enrichissement** (API Adresse gouv) → **CSV horodaté + Slack**.",
+        "height": 560,
+        "width": 380,
+        "color": 6
+      },
+      "id": "n-note",
+      "name": "📘 Vue d'ensemble",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Importer un fichier de leads",
+        "formDescription": "Dépose un CSV/Excel de contacts — il sera normalisé et enrichi au format CRM Anybuddy.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "fichier",
+              "fieldType": "file",
+              "acceptFileTypes": ".csv,.xlsx,.xls",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-form",
+      "name": "Réception fichier (formulaire)",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -40,
+        280
+      ],
+      "webhookId": "anybuddy-leads-upload"
+    },
+    {
+      "parameters": {
+        "operation": "fromFile",
+        "binaryPropertyName": "fichier",
+        "options": {
+          "headerRow": true
+        }
+      },
+      "id": "n-read",
+      "name": "Lire le fichier (CSV/Excel)",
+      "type": "n8n-nodes-base.spreadsheetFile",
+      "typeVersion": 2,
+      "position": [
+        200,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// === Anybuddy · Mapper un fichier hétérogène -> schéma CRM + nettoyer + scorer ===\nconst ALLOWED_SPORT = ['Tennis','Padel','Badminton','Squash','Multi-raquettes','Basket','Beach volley','Foot 5'];\n\n// Dictionnaire de synonymes d'en-têtes -> champ canonique HubSpot\nconst MAP = {\n  company:   ['company','société','societe','club','nom du club','nom','raison sociale','établissement','etablissement','centre','structure'],\n  firstname: ['firstname','prénom','prenom','first name'],\n  lastname:  ['lastname','nom de famille','last name'],\n  fullname:  ['contact','responsable','gérant','gerant','nom complet','full name','nom prénom','dirigeant','interlocuteur'],\n  email:     ['email','e-mail','mail','courriel','adresse mail','adresse email'],\n  phone:     ['phone','téléphone','telephone','tel','tél','portable','mobile','numéro','numero'],\n  jobtitle:  ['jobtitle','poste','fonction','titre','rôle','role'],\n  city:      ['city','ville','commune'],\n  address:   ['address','adresse','rue','adresse complète','adresse postale'],\n  website:   ['website','site','site web','url','site internet','web'],\n  sport:     ['sport','sport category','discipline','activité','activite','type de sport'],\n  courts:    ['number_of_courts','number of courts','terrains','nb terrains','nombre de terrains','courts','nb courts','pistes','nb pistes'],\n  system:    ['current_booking_system','logiciel','logiciel de réservation','booking system','système de réservation','outil de résa','resa','plateforme'],\n  clubtype:  ['club_type','type de club','type','statut','catégorie','categorie'],\n};\n\nconst norm = s => String(s ?? '').trim();\nconst key  = s => norm(s).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');\nconst deaccent = s => norm(s).normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');\n\n// 1) indexer les colonnes d'entrée (quels que soient les noms d'en-tête)\nconst row = $json;\nconst idx = {};\nfor (const k of Object.keys(row)) idx[key(k)] = row[k];\nconst pick = (field) => { for (const syn of MAP[field]) { const v = idx[key(syn)]; if (v !== undefined && norm(v) !== '') return norm(v); } return ''; };\n\n// 2) champs canoniques\nlet company = pick('company');\nlet firstname = pick('firstname');\nlet lastname  = pick('lastname');\nconst fullname = pick('fullname');\nif ((!firstname || !lastname) && fullname){ const p = fullname.split(/\\s+/); firstname = firstname || p[0] || ''; lastname = lastname || p.slice(1).join(' ') || ''; }\n\nlet email = pick('email').toLowerCase();\nif (email.includes('@')){ const [lp,dom] = email.split('@'); email = deaccent(lp).replace(/[^a-z0-9._%+-]/g,'') + '@' + dom; } // clé HubSpot : pas d'accent avant @\n\nlet phone = pick('phone').replace(/[^\\d+]/g,'');\nif (phone.startsWith('0')) phone = '+33' + phone.slice(1); else if (phone.startsWith('33')) phone = '+' + phone;\n\nconst jobtitle = pick('jobtitle');\nconst city = pick('city');\nconst address = pick('address');\nconst website = pick('website');\n\n// sport -> valeur autorisée\nlet sport_category = '';\nconst sraw = key(pick('sport'));\nif (sraw){ if (sraw.includes('tennis')) sport_category='Tennis'; else if (sraw.includes('padel')) sport_category='Padel'; else if (sraw.includes('badmin')) sport_category='Badminton'; else if (sraw.includes('squash')) sport_category='Squash'; else if (sraw.includes('foot')) sport_category='Foot 5'; else if (sraw.includes('basket')) sport_category='Basket'; else if (sraw.includes('volley')) sport_category='Beach volley'; else if (sraw.includes('raquet')||sraw.includes('multi')) sport_category='Multi-raquettes'; }\n\n// logiciel -> valeur autorisée\nlet current_booking_system = '';\nconst yraw = key(pick('system'));\nif (yraw){ if (yraw.includes('ten')) current_booking_system=\"Ten'Up (FFT)\"; else if (yraw.includes('balle')) current_booking_system='BalleJaune'; else if (yraw.includes('gestion')) current_booking_system='Gestion Sports'; else if (yraw.includes('anybuddy')) current_booking_system='Anybuddy natif'; else if (yraw.includes('aucun')||yraw.includes('papier')||yraw.includes('excel')||yraw==='non') current_booking_system='Aucun (papier/Excel)'; else current_booking_system='Autre'; }\n\nconst number_of_courts = parseInt(String(pick('courts')).replace(/\\D/g,''),10) || '';\n\nlet club_type = '';\nconst traw = key(pick('clubtype'));\nif (traw){ if (traw.includes('padel')&&traw.includes('auto')) club_type='Centre de padel autonome'; else if (traw.includes('asso')) club_type='Association sportive'; else if (traw.includes('mairie')||traw.includes('collect')||traw.includes('municip')) club_type='Collectivité (mairie)'; else if (traw.includes('prive')) club_type='Club privé'; }\n\n// domaine = clé anti-doublon : email > site > slug du nom\nlet domain = '';\nif (email.includes('@')) domain = email.split('@')[1];\nelse if (website) domain = website.replace(/^https?:\\/\\//,'').replace(/^www\\./,'').split('/')[0];\nelse if (company) domain = key(company).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') + '.fr';\n\n// 3) score de complétude (champs clés)\nconst fields = { company, email, domain, phone, city, sport_category, number_of_courts };\nconst filled = Object.values(fields).filter(v => String(v).trim() !== '').length;\nconst completeness = Math.round(filled / Object.keys(fields).length * 100);\nconst missing = Object.keys(fields).filter(k => String(fields[k]).trim() === '');\n\n// 4) routage\nlet status = 'ready';\nif (!company && !email && !domain) status = 'review';   // trop pauvre, ni clé ni nom\nelse if (completeness < 100) status = 'enrich';         // récupérable -> enrichissement\n\nreturn { json: { firstname, lastname, email, phone, jobtitle, company, domain, city, address, website,\n  sport_category, number_of_courts, current_booking_system, club_type,\n  lead_source: 'Fichier partenaire', completeness, missing: missing.join(', '), status } };\n"
+      },
+      "id": "n-map",
+      "name": "Mapper + nettoyer + scorer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "cnd-pret",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "ready",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Pret"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "cnd-aenrichir",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "enrich",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "A enrichir"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "cnd-averifier",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "A verifier"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n-switch",
+      "name": "Router par complétude",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        700,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// === Enrichissement adresse/GPS via API Adresse (data.gouv.fr) — gratuit, sans clé ===\nconst item = { ...$json };\nconst q = (item.address || `${item.company} ${item.city}`.trim() || item.city || '').trim();\nif (q && q !== ''){\n  try {\n    const res = await this.helpers.httpRequest({ method:'GET', url:'https://api-adresse.data.gouv.fr/search/', qs:{ q, limit:1 }, json:true });\n    const f = res && res.features && res.features[0];\n    if (f){\n      const p = f.properties || {};\n      item.address  = item.address  || p.label    || '';\n      item.city     = item.city     || p.city     || '';\n      item.postcode = item.postcode || p.postcode || '';\n      if (f.geometry && f.geometry.coordinates){ item.long = f.geometry.coordinates[0]; item.lat = f.geometry.coordinates[1]; }\n    }\n  } catch (e){ item.enrich_error = String(e.message || e); }\n}\n// re-scorer après enrichissement\nconst fields = { company:item.company, email:item.email, domain:item.domain, phone:item.phone, city:item.city, sport_category:item.sport_category, number_of_courts:item.number_of_courts };\nconst filled = Object.values(fields).filter(v => String(v).trim() !== '').length;\nitem.completeness = Math.round(filled / Object.keys(fields).length * 100);\nitem.missing = Object.keys(fields).filter(k => String(fields[k]).trim() === '').join(', ');\nreturn { json: item };\n"
+      },
+      "id": "n-enrich",
+      "name": "Enrichir (API Adresse gouv)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "id": "n-merge",
+      "name": "Recombiner prêt + enrichi",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1200,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// === Assembler au format CRM Anybuddy (13 colonnes + complétude) ===\nconst i = $json;\nreturn { json: {\n  'First Name': i.firstname || '', 'Last Name': i.lastname || '', 'Email': i.email || '',\n  'Phone': i.phone || '', 'Job Title': i.jobtitle || '', 'Lead Source': i.lead_source || 'Fichier partenaire',\n  'Company': i.company || '', 'Domain': i.domain || '', 'City': i.city || '',\n  'Sport Category': i.sport_category || '', 'Number of Courts': i.number_of_courts || '',\n  'Current Booking System': i.current_booking_system || '', 'Club Type': i.club_type || '',\n  'Completeness %': (i.completeness ?? '')\n} };\n"
+      },
+      "id": "n-assemble",
+      "name": "Assembler au format CRM",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "leads_crm_ready.csv"
+        }
+      },
+      "id": "n-tofile",
+      "name": "Générer le CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "=leads_crm_ready_{{ $now.toFormat('yyyy-LL-dd_HHmm') }}.csv",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root"
+        },
+        "options": {}
+      },
+      "id": "n-drive",
+      "name": "Uploader sur Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1920,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "revops",
+          "mode": "name"
+        },
+        "text": "=✅ *Fichier de leads normalisé & enrichi*\nLignes prêtes à importer : *{{ $('Assembler au format CRM').all().length }}*\nFichier : {{ $json.name }} (Google Drive)\n👉 Import HubSpot : « Un fichier, plusieurs objets » · dédup Email + Domaine",
+        "otherOptions": {}
+      },
+      "id": "n-slack-ok",
+      "name": "Slack · Résumé import",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2160,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// === Compiler en UN seul message les fiches à compléter à la main ===\nconst rows = $input.all().map(i => i.json);\nreturn [{ json: { count: rows.length, companies: rows.map(r => r.company || r.email || '(vide)').join(', ') } }];\n"
+      },
+      "id": "n-review",
+      "name": "Compiler fiches à vérifier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "revops",
+          "mode": "name"
+        },
+        "text": "=⚠️ *{{ $json.count }} fiche(s) à compléter à la main* (ni email ni société exploitable)\n{{ $json.companies }}",
+        "otherOptions": {}
+      },
+      "id": "n-slack-review",
+      "name": "Slack · Fiches à compléter",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🔀 Routage par complétude\n- **Prêt (100%)** → direct\n- **À enrichir (<100%, récupérable)** → API Adresse gouv\n- **À vérifier (ni email ni société)** → Slack pour saisie manuelle\n\nScore = % des champs clés remplis :\ncompany · email · domain · phone · city · sport · terrains",
+        "height": 240,
+        "width": 300,
+        "color": 5
+      },
+      "id": "n-note-route",
+      "name": "📗 Routage",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🌍 Enrichissement\n**API Adresse gouv.fr** (gratuit, sans clé) complète :\nadresse normalisée · code postal · ville · **GPS (lat/long)**.\n\nExtensible : Google Places (terrains, horaires), email finder, SIRENE (statut juridique).",
+        "height": 220,
+        "width": 300,
+        "color": 4
+      },
+      "id": "n-note-enrich",
+      "name": "📙 Enrichissement",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        960,
+        -120
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "n-errtrig",
+      "name": "Sur erreur du workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "revops-alerts",
+          "mode": "name"
+        },
+        "text": "=⚠️ *Erreur — workflow Normalisation leads*\nNœud : {{ $json.execution.lastNodeExecuted }}\nMessage : {{ $json.execution.error.message }}\nExécution : {{ $json.execution.url }}",
+        "otherOptions": {}
+      },
+      "id": "n-slack-err",
+      "name": "Slack · #revops-alerts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🛟 Observabilité (stretch)\n**Error Trigger** capte toute erreur (fichier illisible, API down, credential expiré) → **#revops-alerts** avec le nœud fautif + lien d'exécution.\nActive : *Settings → Error Workflow → ce workflow*.",
+        "height": 200,
+        "width": 300,
+        "color": 3
+      },
+      "id": "n-note-obs",
+      "name": "📕 Observabilité",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        900
+      ]
+    }
+  ],
+  "connections": {
+    "Réception fichier (formulaire)": {
+      "main": [
+        [
+          {
+            "node": "Lire le fichier (CSV/Excel)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire le fichier (CSV/Excel)": {
+      "main": [
+        [
+          {
+            "node": "Mapper + nettoyer + scorer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mapper + nettoyer + scorer": {
+      "main": [
+        [
+          {
+            "node": "Router par complétude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router par complétude": {
+      "main": [
+        [
+          {
+            "node": "Recombiner prêt + enrichi",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enrichir (API Adresse gouv)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Compiler fiches à vérifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrichir (API Adresse gouv)": {
+      "main": [
+        [
+          {
+            "node": "Recombiner prêt + enrichi",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Recombiner prêt + enrichi": {
+      "main": [
+        [
+          {
+            "node": "Assembler au format CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assembler au format CRM": {
+      "main": [
+        [
+          {
+            "node": "Générer le CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Générer le CSV": {
+      "main": [
+        [
+          {
+            "node": "Uploader sur Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploader sur Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Slack · Résumé import",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compiler fiches à vérifier": {
+      "main": [
+        [
+          {
+            "node": "Slack · Fiches à compléter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sur erreur du workflow": {
+      "main": [
+        [
+          {
+            "node": "Slack · #revops-alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "RevOps"
+    },
+    {
+      "name": "Anybuddy"
+    }
+  ]
+}

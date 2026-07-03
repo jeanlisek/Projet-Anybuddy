@@ -1,0 +1,20 @@
+# --- Socle cockpit ---
+streamlit
+pandas
+plotly
+requests
+rapidfuzz
+python-dotenv
+
+# --- Géo / zones blanches ---
+h3                 # maillage hexagonal Uber H3 (zones blanches multi-échelle)
+shapely            # géométrie (point-in-polygon, contours)
+geopandas          # sjoin spatial point -> département/commune réels
+pyogrio            # backend IO rapide de geopandas (lecture GeoJSON)
+
+# --- Carte (vue alternative) ---
+folium             # carte Leaflet + MarkerCluster (vue Folium, plan B clustering)
+streamlit-folium   # pont Streamlit <-> Folium
+
+# --- CRM (lecture seule) ---
+hubspot-api-client # SDK officiel HubSpot (pagination/retry gérés) ; repli REST si absent

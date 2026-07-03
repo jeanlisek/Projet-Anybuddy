@@ -1,0 +1,361 @@
+{
+  "name": "Anybuddy · RevOps — Lead Routing & Qualification",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 🎾 Anybuddy — RevOps Flow\n### Pattern : Lead Routing & Qualification\n\n**Objectif business : remplir les terrains.**\nChaque nouveau lead club (scraping / formulaire / import) est :\n1. **Enrichi** (domaine, normalisation)\n2. **Scoré** sur son *potentiel de remplissage*\n3. **Routé** Hot / Warm / Cold\n4. Transformé en **deal HubSpot** + **alerte Slack** si chaud\n\nLes commerciaux passent leur temps à *vendre*, pas à *trier*.",
+        "height": 520,
+        "width": 360,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "📘 Vue d'ensemble",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -440,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "anybuddy-new-club-lead",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "node-webhook",
+      "name": "Webhook · Nouveau lead club",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -40,
+        300
+      ],
+      "webhookId": "anybuddy-new-club-lead"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// === Anybuddy · Enrichissement + scoring \"potentiel de remplissage\" d'un lead club ===\nconst c = $json.body ?? $json;\n\nconst courts = Number(c.number_of_courts ?? c['Number of Courts'] ?? 0);\nconst system = String(c.current_booking_system ?? c['Current Booking System'] ?? '').toLowerCase();\nconst sport  = String(c.sport_category ?? c['Sport Category'] ?? '').toLowerCase();\nconst name   = String(c.company ?? c['Company'] ?? c.name ?? '').trim();\n\n// 1) Capacité : + de terrains = + de créneaux creux à remplir (plafonné à 12)\nlet score = Math.min(courts, 12) * 4;                                   // 0 -> 48\n\n// 2) Logiciel actuel : pas de résa en ligne = besoin maximal pour Anybuddy\nif (system === '' || system.includes('aucun'))                      score += 30;\nelse if (system.includes('autre') || system.includes('concurrent')) score += 12;\nelse                                                                score += 4;   // déjà Ten'Up / BalleJaune\n\n// 3) Sport à forte demande (se remplit vite)\nif (['padel', 'foot 5', 'basket'].includes(sport))                  score += 8;\n\n// Palier de routage\nlet lead_tier = 'Cold';\nif (score >= 50)      lead_tier = 'Hot';\nelse if (score >= 28) lead_tier = 'Warm';\n\n// Domaine = clé anti-doublon HubSpot (sinon slug du nom)\nconst domain = String(c.domain ?? c['Domain'] ?? '').trim()\n  || (name.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.fr');\n\nreturn { json: { ...c, company: name, domain, fill_score: score, lead_tier } };\n"
+      },
+      "id": "node-code",
+      "name": "Enrichir & Scorer (potentiel remplissage)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "cnd-hot",
+                    "leftValue": "={{ $json.lead_tier }}",
+                    "rightValue": "Hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Hot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "cnd-warm",
+                    "leftValue": "={{ $json.lead_tier }}",
+                    "rightValue": "Warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Warm"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "cnd-cold",
+                    "leftValue": "={{ $json.lead_tier }}",
+                    "rightValue": "Cold",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cold"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-switch",
+      "name": "Router par palier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "deal",
+        "operation": "create",
+        "stage": "appointmentscheduled",
+        "additionalFields": {
+          "dealName": "={{ $json.company }} — Partenariat ({{ $json.number_of_courts }} terrains)",
+          "pipeline": "default"
+        }
+      },
+      "id": "node-hs-deal",
+      "name": "HubSpot · Créer Deal (Qualify Club Fit)",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        760,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "sales-clubs",
+          "mode": "name"
+        },
+        "text": "=🔥 *Nouveau club CHAUD à contacter*\n*{{ $json.company }}* — {{ $json.number_of_courts }} terrains · {{ $json.sport_category }}\nLogiciel actuel : {{ $json.current_booking_system }}\nScore remplissage : *{{ $json.fill_score }}* → deal créé au stade « Qualify Club Fit »\nDomaine : {{ $json.domain }}",
+        "otherOptions": {}
+      },
+      "id": "node-slack-hot",
+      "name": "Slack · Alerte #sales-clubs",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "company",
+        "operation": "create",
+        "name": "={{ $json.company }}",
+        "additionalFields": {
+          "domain": "={{ $json.domain }}",
+          "city": "={{ $json.city }}"
+        }
+      },
+      "id": "node-hs-company",
+      "name": "HubSpot · Upsert Société (nurture)",
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2,
+      "position": [
+        760,
+        320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "node-noop",
+      "name": "Cold · Ignorer (liste nurture)",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        760,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🔀 Logique de routage\n**Score = potentiel de remplissage**\n- Terrains × 4 (max 48)\n- Aucune résa en ligne **+30** · Concurrent **+12** · Ten'Up/BalleJaune **+4**\n- Sport forte demande (padel/foot5/basket) **+8**\n\n**Paliers**\n- 🔥 **Hot ≥ 50** → Deal + Slack\n- 🌤️ **Warm 28–49** → Société en nurture\n- ❄️ **Cold < 28** → ignoré",
+        "height": 300,
+        "width": 300,
+        "color": 5
+      },
+      "id": "note-routing",
+      "name": "📗 Routage",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        540
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "node-errtrigger",
+      "name": "Sur erreur du workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "revops-alerts",
+          "mode": "name"
+        },
+        "text": "=⚠️ *Erreur workflow RevOps Anybuddy*\nWorkflow : {{ $json.workflow.name }}\nNœud en échec : {{ $json.execution.lastNodeExecuted }}\nMessage : {{ $json.execution.error.message }}\nVoir l'exécution : {{ $json.execution.url }}",
+        "otherOptions": {}
+      },
+      "id": "node-slack-err",
+      "name": "Slack · Alerte #revops-alerts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        220,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🛟 Observabilité (stretch)\nLe nœud **Error Trigger** capte *toute* erreur du workflow (HubSpot down, payload invalide…) et poste le détail dans **#revops-alerts**.\n\n➡️ Active-le : *Settings → Error Workflow → ce workflow*.",
+        "height": 220,
+        "width": 300,
+        "color": 3
+      },
+      "id": "note-obs",
+      "name": "📕 Observabilité",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        1000
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook · Nouveau lead club": {
+      "main": [
+        [
+          {
+            "node": "Enrichir & Scorer (potentiel remplissage)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrichir & Scorer (potentiel remplissage)": {
+      "main": [
+        [
+          {
+            "node": "Router par palier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router par palier": {
+      "main": [
+        [
+          {
+            "node": "HubSpot · Créer Deal (Qualify Club Fit)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HubSpot · Upsert Société (nurture)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cold · Ignorer (liste nurture)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot · Créer Deal (Qualify Club Fit)": {
+      "main": [
+        [
+          {
+            "node": "Slack · Alerte #sales-clubs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sur erreur du workflow": {
+      "main": [
+        [
+          {
+            "node": "Slack · Alerte #revops-alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templatecredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "RevOps"
+    },
+    {
+      "name": "Anybuddy"
+    }
+  ]
+}

@@ -1,0 +1,429 @@
+{
+  "name": "Anybuddy · Sourcing — Collecte RES (data.gouv.fr)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 🏟️ Anybuddy — Collecte RES (data.gouv.fr)\n### Source #1 du sourcing — gratuite, officielle, exhaustive\n\n**Data ES** = base officielle du Ministère des Sports : **330 000+** équipements, MAJ **quotidienne**, **licence Etalab 2.0**.\nAPI **Opendatasoft v2.1**, dataset **`data-es`**.\n\nLe workflow : filtre Tennis/Padel/Badminton/Squash → **pagination `offset`** + **rate-limit** → **agrège les équipements en clubs** (compte les terrains) → CSV horodaté + Slack.\n\n➡️ Sortie au **même schéma CRM** : se branche ensuite sur le flow #2 (enrichissement contacts) puis import HubSpot.",
+        "height": 560,
+        "width": 380,
+        "color": 4
+      },
+      "id": "r-note",
+      "name": "📘 Vue d'ensemble",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "id": "r-sched",
+      "name": "Hebdomadaire (lundi 6h)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -40,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "r-manual",
+      "name": "Test manuel",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "whereClause",
+              "value": "equip_aps_nom in (\"Tennis\",\"Padel\",\"Badminton\",\"Squash\")",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "r-set",
+      "name": "Filtre sports (ODSQL)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        200,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://equipements.sports.gouv.fr/api/explore/v2.1/catalog/datasets/data-es/records",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "={{ $json.whereClause }}"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            },
+            {
+              "name": "offset",
+              "value": "={{ $pageCount * 100 }}"
+            },
+            {
+              "name": "select",
+              "value": "inst_nom,inst_adresse,inst_cp,inst_com_nom,dep_code,equip_nom,equip_aps_nom,coordonnees"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "values": [
+                  {
+                    "type": "qs",
+                    "name": "offset",
+                    "value": "={{ $pageCount * 100 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.results.length < 100 }}",
+              "limitPagesFetched": true,
+              "maxRequests": 90,
+              "requestInterval": 1100
+            }
+          }
+        }
+      },
+      "id": "r-http",
+      "name": "Collecter RES (paginé + rate-limit)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        280
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// === RES (data-es) · Agréger les équipements en CLUBS au format CRM Anybuddy ===\n// Les réponses ODS arrivent par page : { total_count, results:[...] }. On aplatit d'abord.\nconst pages = $input.all().map(i => i.json);\nlet rows = [];\nfor (const p of pages){\n  if (p && Array.isArray(p.results)) rows = rows.concat(p.results);\n  else if (Array.isArray(p)) rows = rows.concat(p);\n  else if (p) rows.push(p);\n}\n\nconst RACKET = ['Tennis','Padel','Badminton','Squash'];\nconst norm = s => String(s ?? '').trim();\nconst slug = s => norm(s).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');\n\nconst groups = {};\nfor (const r of rows){\n  // lectures défensives (le RES expose ~90 variables ; fallbacks si un nom diffère)\n  const aps   = norm(r.equip_aps_nom ?? r.aps_nom ?? r.activite ?? r.equip_type_name);\n  const sport = RACKET.find(s => aps.toLowerCase().includes(s.toLowerCase()));\n  if (!sport) continue;\n  const company = norm(r.inst_nom ?? r.installation_nom ?? r.nom_installation ?? r.equip_nom);\n  if (!company) continue;\n  const cp   = norm(r.inst_cp ?? r.cp ?? r.code_postal);\n  const addr = norm(r.inst_adresse ?? r.adresse ?? r.inst_adresse_numero);\n  const city = norm(r.inst_com_nom ?? r.com_nom ?? r.new_name ?? r.commune ?? r.lib_bdv);\n  const dep  = norm(r.dep_code ?? r.departement ?? r.dep ?? r.reg_code);\n  const k = (company + '|' + cp).toLowerCase();\n  if (!groups[k]) groups[k] = { company, addr, cp, city, dep, sports:{}, count:0, lat:'', long:'' };\n  groups[k].sports[sport] = (groups[k].sports[sport]||0) + 1;\n  groups[k].count++;\n  // GPS : geo_point_2d -> {lat,lon} ou [lon,lat]\n  const c = r.coordonnees ?? r.geo_point_2d ?? r.geolocalisation ?? r.geo_point;\n  if (c && groups[k].lat === ''){\n    if (Array.isArray(c)) { groups[k].long = c[0]; groups[k].lat = c[1]; }\n    else if (c.lat !== undefined) { groups[k].lat = c.lat; groups[k].long = (c.lon ?? c.lng ?? ''); }\n  }\n}\n\nconst out = Object.values(groups).map(g => {\n  const present = Object.keys(g.sports);\n  const sport_category = present.length > 1 ? 'Multi-raquettes' : present[0];\n  const number_of_courts = g.count;\n  const domain = (slug(g.company) || 'club') + '.fr';   // placeholder (RES n'a pas le site) -> à enrichir\n  const fields = { company:g.company, city:g.city, postcode:g.cp, sport_category, number_of_courts, lat:g.lat };\n  const filled = Object.values(fields).filter(v => String(v).trim() !== '').length;\n  return { json: {\n    company: g.company, domain,\n    address: g.addr, postcode: g.cp, city: g.city, dep_code: g.dep,\n    lat: g.lat, long: g.long,\n    sport_category, sports_detail: present.map(s => `${s}:${g.sports[s]}`).join(', '),\n    number_of_courts,\n    current_booking_system: '', club_type: '',\n    firstname: '', lastname: '', jobtitle: '', email: '', phone: '',\n    lead_source: 'RES (data.gouv.fr)',\n    collected_at: new Date().toISOString().slice(0,10),\n    completeness: Math.round(filled / Object.keys(fields).length * 100)\n  }};\n});\nreturn out;\n"
+      },
+      "id": "r-agg",
+      "name": "Agréger équipements → clubs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "res_clubs_raquettes.csv"
+        }
+      },
+      "id": "r-tofile",
+      "name": "Générer le CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        940,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upload",
+        "inputDataFieldName": "data",
+        "name": "=res_clubs_raquettes_{{ $now.toFormat('yyyy-LL-dd') }}.csv",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "root"
+        },
+        "options": {}
+      },
+      "id": "r-drive",
+      "name": "Uploader sur Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1180,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "revops",
+          "mode": "name"
+        },
+        "text": "=🟢 *Collecte RES terminée*\nClubs raquette extraits : *{{ $('Agréger équipements → clubs').all().length }}*\nFichier : {{ $json.name }} (Google Drive)\n➡️ Étapes : enrichir contacts (flow #2) → import HubSpot (dédup Domaine).",
+        "otherOptions": {}
+      },
+      "id": "r-slack-ok",
+      "name": "Slack · Résumé collecte",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1420,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🔁 Pagination & rate-limit\n- `limit=100`, `offset = pageCount × 100`\n- Stop quand une page renvoie **< 100** résultats\n- **1,1 s** entre les appels (`requestInterval`)\n- **Retry 3×** (3 s) sur échec réseau/API\n\n⚠️ L'API ODS plafonne `offset+limit` à **10 000**. Pour tout le national : boucler **par département** (`and dep_code=...`) ou utiliser l'endpoint **exports** ci-dessous.",
+        "height": 280,
+        "width": 320,
+        "color": 5
+      },
+      "id": "r-note-pag",
+      "name": "📗 Pagination",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🧪 Champs à confirmer (10 s)\nConsole : equipements.sports.gouv.fr/api/explore/v2.1/console\n\nRequête test :\n`.../datasets/data-es/records?where=equip_aps_nom%20in%20(%22Padel%22)&limit=1`\n\nVérifie les noms réels : `inst_nom`, `inst_adresse`, `inst_cp`, `inst_com_nom`, `equip_aps_nom`, `coordonnees`. Le nœud d'agrégation a déjà des **fallbacks**.",
+        "height": 280,
+        "width": 340,
+        "color": 6
+      },
+      "id": "r-note-fields",
+      "name": "📙 Champs à vérifier",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### ⬇️ Extraction complète (sans cap 10k)\nRemplace l'URL par l'endpoint **exports** (flux de toutes les lignes filtrées, sans pagination) :\n`.../datasets/data-es/exports/json?where=<filtre>&select=<champs>`\nPuis branche directement le nœud d'agrégation.",
+        "height": 200,
+        "width": 340,
+        "color": 7
+      },
+      "id": "r-note-exp",
+      "name": "📕 Variante export",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -180
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "r-errtrig",
+      "name": "Sur erreur du workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "revops-alerts",
+          "mode": "name"
+        },
+        "text": "=⚠️ *Erreur — collecte RES*\nNœud : {{ $json.execution.lastNodeExecuted }}\nMessage : {{ $json.execution.error.message }}\nExécution : {{ $json.execution.url }}",
+        "otherOptions": {}
+      },
+      "id": "r-slack-err",
+      "name": "Slack · #revops-alerts",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🛟 Observabilité (stretch)\n**Error Trigger** → **#revops-alerts** : nœud fautif + message + lien d'exécution. Couvre API down, quota, parsing.\nActive : *Settings → Error Workflow → ce workflow*.",
+        "height": 200,
+        "width": 300,
+        "color": 3
+      },
+      "id": "r-note-obs",
+      "name": "📕 Observabilité",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        840
+      ]
+    }
+  ],
+  "connections": {
+    "Hebdomadaire (lundi 6h)": {
+      "main": [
+        [
+          {
+            "node": "Filtre sports (ODSQL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test manuel": {
+      "main": [
+        [
+          {
+            "node": "Filtre sports (ODSQL)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtre sports (ODSQL)": {
+      "main": [
+        [
+          {
+            "node": "Collecter RES (paginé + rate-limit)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collecter RES (paginé + rate-limit)": {
+      "main": [
+        [
+          {
+            "node": "Agréger équipements → clubs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agréger équipements → clubs": {
+      "main": [
+        [
+          {
+            "node": "Générer le CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Générer le CSV": {
+      "main": [
+        [
+          {
+            "node": "Uploader sur Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Uploader sur Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Slack · Résumé collecte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sur erreur du workflow": {
+      "main": [
+        [
+          {
+            "node": "Slack · #revops-alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "Sourcing"
+    },
+    {
+      "name": "Anybuddy"
+    },
+    {
+      "name": "RES"
+    }
+  ]
+}

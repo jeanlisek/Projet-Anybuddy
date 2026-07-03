@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "superpowers@superpowers-marketplace": true,
+    "hubspot-admin@hubspot-admin-skills": true
+  }
+}

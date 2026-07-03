@@ -1,0 +1,131 @@
+{
+  "portal": 148717273,
+  "date": "2026-06-29",
+  "dim": {
+    "size": {
+      "grade": "A",
+      "contacts": 105,
+      "companies": 91,
+      "deals": 3,
+      "marketing_contacts": 0
+    },
+    "deliverability": {
+      "grade": "A",
+      "hard": 0,
+      "soft": 0,
+      "unsub": 0,
+      "never_emailed": 105,
+      "invalid": 0,
+      "three_plus": 0
+    },
+    "completeness": {
+      "grade": "F",
+      "contacts": {
+        "email": 0,
+        "company": 105,
+        "industry": 105,
+        "country": 105,
+        "state": 105,
+        "lifecyclestage": 0,
+        "hubspot_owner_id": 100,
+        "jobtitle": 0
+      },
+      "companies": {
+        "domain": 0,
+        "industry": 91,
+        "city": 88,
+        "state": 91,
+        "country": 91
+      }
+    },
+    "engagement": {
+      "grade": "F",
+      "buckets": {
+        "0-30": 2,
+        "31-90": 3,
+        "91-180": 0,
+        "181-365": 0,
+        "365+": 0,
+        "never": 100
+      },
+      "open_rate": null,
+      "click_rate": null,
+      "sent_90": 0,
+      "zero_pv": 105,
+      "zero_form": 105
+    },
+    "duplicates": {
+      "grade": "A",
+      "email_dups": 0,
+      "email_groups": 0,
+      "domain_dups": 0,
+      "domain_groups": 0,
+      "name_dups": 0,
+      "name_groups": 0
+    },
+    "owners": {
+      "grade": "F",
+      "owners_scope": false,
+      "owners_error": 403,
+      "active_owners": null,
+      "deactivated_owners": null,
+      "distinct_owners_in_data": 1,
+      "deact_contacts": null,
+      "deact_companies": null,
+      "no_owner_contacts": 100,
+      "no_owner_companies": 88
+    },
+    "lists_workflows": {
+      "grade": "A",
+      "lists_error": 403,
+      "workflows_error": 403,
+      "forms_error": 403
+    },
+    "deals": {
+      "grade": "A",
+      "no_amount": 0,
+      "no_close": 0,
+      "by_stage": {
+        "Integrate & Configure": 1,
+        "Demo Sync Engine": 1,
+        "Negotiate Commission": 1
+      },
+      "stale": 0,
+      "avg_age": {
+        "Integrate & Configure": 12,
+        "Demo Sync Engine": 12,
+        "Negotiate Commission": 12
+      }
+    }
+  },
+  "dim_anybuddy": {
+    "sport_filled": 90,
+    "courts_filled": 90,
+    "booking_filled": 90,
+    "address_filled": 0,
+    "zip_filled": 0,
+    "city_filled": 3,
+    "geo_ready": 3,
+    "has_latlong_property": false,
+    "sport_counts": {
+      "Beach volley": 13,
+      "Basket": 13,
+      "Badminton": 12,
+      "Squash": 17,
+      "Foot 5": 9,
+      "Padel": 11,
+      "Tennis": 15
+    },
+    "racket_clubs": 55,
+    "nonracket_clubs": 35,
+    "booking_counts": {
+      "Autre": 54,
+      "Aucun (papier/Excel)": 34,
+      "(empty)": 1,
+      "Ten'Up (FFT)": 1,
+      "BalleJaune": 1
+    },
+    "no_online_booking": 35,
+    "total_companies": 91
+  }
+}
